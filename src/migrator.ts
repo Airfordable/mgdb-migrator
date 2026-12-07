@@ -167,8 +167,8 @@ export class Migrator {
   }
 
   /** Unlock control. */
-  public unlock(): void {
-    this.collection.updateOne(
+  public async unlock(): Promise<void> {
+    await this.collection.updateOne(
       { _id: this.migratorKey },
       { $set: { locked: false } }
     );
