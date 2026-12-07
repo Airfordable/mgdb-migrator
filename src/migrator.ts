@@ -10,13 +10,6 @@
 
   The ordering of migrations is determined by the version you set.
 
-  To run the migrations, set the MIGRATE environment variable to either
-  'latest' or the version number you want to migrate to.
-
-  e.g:
-  MIGRATE="latest"  # ensure we'll be at the latest version and run the app
-  MIGRATE="2,rerun"  # re-run the migration at that version
-
   Note: Migrations will lock ensuring only 1 app can be migrating at once. If
   a migration crashes, the control record in the migrations collection will
   remain locked and at the version it was at previously, however the db could
