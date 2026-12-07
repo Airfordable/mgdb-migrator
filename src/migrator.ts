@@ -35,11 +35,6 @@ export class Migrator {
   private db: Db;
   private options: MigratorOptions;
 
-  /**
-   * Creates an instance of Migration.
-   * @param {MigratorOptions} [opts]
-   * @memberof Migration
-   */
   constructor(opts?: MigratorOptions) {
     // Since we'll be at version 0 by default, we should have a migration set for it.
     this.migrations = [defaultMigration];
@@ -60,13 +55,6 @@ export class Migrator {
       );
   }
 
-  /**
-   * Configure migration
-   *
-   * @param {MigratorOptions} [opts]
-   * @returns {Promise<void>}
-   * @memberof Migration
-   */
   public async config(opts?: MigratorOptions): Promise<void> {
     this.options = Object.assign({}, this.options, opts);
 
@@ -102,12 +90,7 @@ export class Migrator {
     this.db = db as Db;
   }
 
-  /**
-   * Add a new migration
-   *
-   * @param {Migration} migration
-   * @memberof Migrator
-   */
+  /** Add a new migration. */
   public add(migration: Migration): void {
     if (typeof migration.up !== 'function') {
       throw new Error('Migration must supply an up function.');
@@ -133,7 +116,7 @@ export class Migrator {
   }
 
   /**
-   * Run the migrations up to the specified version
+   * Run the migrations up to the specified version.
    *
    * @param command The target version to migrate to, or 'latest' to migrate to
    * the latest version.
@@ -171,33 +154,19 @@ export class Migrator {
     }
   }
 
-  /**
-   * Returns the number of migrations
-   *
-   * @returns {number}
-   * @memberof Migration
-   */
+  /** Get the number of configured migrations. */
   public getNumberOfMigrations(): number {
     // Exclude default/base migration v0 since its not a configured migration
     return this.migrations.length - 1;
   }
 
-  /**
-   * Returns the current version
-   *
-   * @returns {Promise<number>}
-   * @memberof Migration
-   */
+  /** Get the latest migration version the database has applied. */
   public async getVersion(): Promise<number> {
     const control = await this.getControl();
     return control.version;
   }
 
-  /**
-   * Unlock control
-   *
-   * @memberof Migration
-   */
+  /** Unlock control. */
   public unlock(): void {
     this.collection.updateOne(
       { _id: this.migratorKey },
@@ -205,15 +174,7 @@ export class Migrator {
     );
   }
 
-  /**
-   * Migrate to the specific version passed in
-   *
-   * @private
-   * @param {*} version
-   * @param {*} [rerun]
-   * @returns {Promise<void>}
-   * @memberof Migration
-   */
+  /** Migrate to the specific version passed in. */
   private async execute(version: number, rerun?: boolean): Promise<void> {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const self = this;
@@ -359,13 +320,7 @@ export class Migrator {
     this.options.logger('info', 'Finished migrating.');
   }
 
-  /**
-   * Gets the current control record, optionally creating it if non-existant
-   *
-   * @private
-   * @returns {Promise<{ version: number, locked: boolean }>}
-   * @memberof Migration
-   */
+  /** Gets the current control record, creating it if it doesn't exist. */
   private async getControl(): Promise<MigrationControl> {
     const con = await this.collection.findOne({ _id: this.migratorKey });
     return (
@@ -377,14 +332,7 @@ export class Migrator {
     );
   }
 
-  /**
-   * Set the control record
-   *
-   * @private
-   * @param {{ version: number, locked: boolean }} control
-   * @returns {(Promise<{ version: number, locked: boolean } | null>)}
-   * @memberof Migration
-   */
+  /** Set the control record. */
   private async setControl(
     control: MigrationControl
   ): Promise<MigrationControl | null> {
