@@ -18,50 +18,14 @@
 
 import assert from 'node:assert';
 
+import { Collection, Db, MongoClient, ObjectId } from 'mongodb';
+
 import {
-  Collection,
-  Db,
-  MongoClient,
-  MongoClientOptions,
-  ObjectId,
-} from 'mongodb';
-
-export type SyslogLevels =
-  | 'debug'
-  | 'info'
-  | 'notice'
-  | 'warning'
-  | 'error'
-  | 'crit'
-  | 'alert';
-
-export type Logger = (level: SyslogLevels, ...args: unknown[]) => void;
-
-export interface DbProperties {
-  connectionUrl: string;
-  name?: string;
-  options?: MongoClientOptions;
-}
-
-interface MigrationControl {
-  locked: boolean;
-  lockedAt?: Date;
-  version: number;
-}
-
-export interface MigratorOptions {
-  log?: boolean;
-  logger?: Logger;
-  logIfLatest?: boolean;
-  collectionName?: string;
-  db: DbProperties | Db;
-}
-export interface Migration {
-  version: number;
-  name: string;
-  up: (db: Db, logger?: Logger) => Promise<void> | void;
-  down: (db: Db, logger?: Logger) => Promise<void> | void;
-}
+  DbProperties,
+  Migration,
+  MigrationControl,
+  MigratorOptions,
+} from './types.js';
 
 export class Migrator {
   private migratorKey = 'control' as unknown as ObjectId;

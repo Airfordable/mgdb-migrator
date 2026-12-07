@@ -1,9 +1,2 @@
-import {
-  Logger,
-  MigratorOptions,
-  Migration,
-  Migrator,
-  SyslogLevels,
-} from './migrator.js';
-
-export { Logger, Migrator, Migration, MigratorOptions, SyslogLevels };
+export { Migrator } from './migrator.js';
+export { Logger, MigratorOptions, Migration, SyslogLevels } from './types.js';
