@@ -385,10 +385,9 @@ export class Migrator {
    * @returns {(Promise<{ version: number, locked: boolean } | null>)}
    * @memberof Migration
    */
-  private async setControl(control: {
-    version: number;
-    locked: boolean;
-  }): Promise<{ version: number; locked: boolean } | null> {
+  private async setControl(
+    control: MigrationControl
+  ): Promise<MigrationControl | null> {
     // Be quite strict
     assert(control && typeof control === 'object');
     assert(typeof control.version === 'number');
