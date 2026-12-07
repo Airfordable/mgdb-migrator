@@ -133,45 +133,35 @@ export class Migrator {
   }
 
   /**
-   * Run the migrations using command in the form of:
-   * @example 'latest' - migrate to latest, 2, '2,rerun'
-   * @example 2 - migrate to version 2
-   * @example '2,rerun' - if at version 2, re-run up migration
+   * Run the migrations up to the specified version
+   *
+   * @param command The target version to migrate to, or 'latest' to migrate to
+   * the latest version.
+   * @param rerun Whether to re-run the migration if already at the target
+   * version. Defaults to `false`.
    */
-  public async migrateTo(command: string | number): Promise<void> {
-    if (!this.db) {
-      throw new Error(
-        'Migration instance has not be configured/initialized.' +
-          ' Call <instance>.config(..) to initialize this instance'
-      );
-    }
+  public async migrateTo(
+    target: number | 'latest',
+    options?: { rerun?: boolean }
+  ): Promise<void>;
+  public async migrateTo(
+    target?: number | string,
+    options?: { rerun?: boolean }
+  ): Promise<void> {
+    let targetVersion: number;
+    if (typeof target === 'number') {
+      targetVersion = target;
+    } else if (target === 'latest' && this.migrations.length > 0) {
+      // This non-null assertion is safe because we have already checked that
+      // the array is not empty above.
 
-    if (
-      command == undefined ||
-      command === '' ||
-      this.migrations.length === 0
-    ) {
-      throw new Error('Cannot migrate using invalid command: ' + command);
-    }
-
-    let version: string | number;
-    let subcommand: string;
-    if (typeof command === 'number') {
-      version = command;
+      targetVersion = this.migrations.at(-1)!.version;
     } else {
-      version = command.split(',')[0];
-      subcommand = command.split(',')[1];
+      throw new Error(`Cannot migrate using invalid target: ${target}`);
     }
 
     try {
-      if (version === 'latest') {
-        await this.execute(this.migrations.at(-1).version);
-      } else {
-        await this.execute(
-          parseInt(version as string, null),
-          subcommand === 'rerun'
-        );
-      }
+      await this.execute(targetVersion, !!options?.rerun);
     } catch (e) {
       this.options.logger(
         'info',
