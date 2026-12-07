@@ -22,11 +22,12 @@ import { Collection, Db, MongoClient, ObjectId } from 'mongodb';
 
 import {
   DbProperties,
+  Logger,
   Migration,
   MigrationControl,
   MigratorOptions,
 } from './types.js';
-import { defaultMigration } from './utils.js';
+import { basicLogger, defaultMigration, noop } from './utils.js';
 
 export class Migrator {
   private migratorKey = 'control' as unknown as ObjectId;
@@ -106,7 +107,7 @@ export class Migrator {
     } else if (target === 'latest' && this.migrations.length > 0) {
       // This non-null assertion is safe because we have already checked that
       // the array is not empty above.
-
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
       targetVersion = this.migrations.at(-1)!.version;
     } else {
       throw new Error(`Cannot migrate using invalid target: ${target}`);
@@ -136,6 +137,7 @@ export class Migrator {
   }
 
   /** Unlock control. */
+  // XXX: This should not be necessary to expose publicly!
   public async unlock(): Promise<void> {
     const collection = await this.getCollection();
     await collection.updateOne(
@@ -145,13 +147,14 @@ export class Migrator {
   }
 
   /** Migrate to the specific version passed in. */
-  private async execute(version: number, rerun?: boolean): Promise<void> {
+  private async execute(version: number, rerun: boolean): Promise<void> {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const self = this;
     const control = await this.getControl(); // Side effect: upserts control document.
     let currentVersion = control.version;
 
     // Returns true if lock was acquired.
+    // XXX: Use a resource so it auto-unlocks
     const lock = async () => {
       const collection = await self.getCollection();
       /*
@@ -191,13 +194,13 @@ export class Migrator {
       });
 
     // Run the actual migration
-    const migrate = async (direction, idx) => {
+    const migrate = async (direction: 'up' | 'down', idx: number) => {
       const migration = self.migrations[idx];
 
       if (typeof migration[direction] !== 'function') {
-        unlock();
+        await unlock();
         throw new Error(
-          'Cannot migrate ' + direction + ' on version ' + migration.version
+          `Cannot migrate ${direction} on version ${migration.version}`
         );
       }
 
@@ -207,25 +210,21 @@ export class Migrator {
 
       this.logger(
         'info',
-        'Running ' +
-          direction +
-          '() on version ' +
-          migration.version +
-          maybeName()
+        `Running ${direction}() on version ${migration.version}${maybeName()}`
       );
 
       const db = await self.getDb();
       await migration[direction](db, this.logger);
     };
 
-    if ((await lock()) === false) {
+    if (!(await lock())) {
       this.logger('info', 'Not migrating, control is locked.');
       return;
     }
 
     if (rerun) {
       this.logger('info', `Rerunning version ${version}`);
-      migrate('up', version);
+      await migrate('up', version);
       this.logger('info', 'Finished migrating.');
       await unlock();
       return;
@@ -242,13 +241,9 @@ export class Migrator {
     const startIdx = this.findIndexOfVersion(currentVersion);
     const endIdx = this.findIndexOfVersion(version);
 
-    // Log.info('startIdx:' + startIdx + ' endIdx:' + endIdx);
     this.logger(
       'info',
-      'Migrating from version ' +
-        this.migrations[startIdx].version +
-        ' -> ' +
-        this.migrations[endIdx].version
+      `Migrating from version ${this.migrations[startIdx].version} -> ${this.migrations[endIdx].version}`
     );
 
     if (currentVersion < version) {
@@ -293,43 +288,43 @@ export class Migrator {
   private async getControl(): Promise<MigrationControl> {
     const collection = await this.getCollection();
     const con = await collection.findOne({ _id: this.migratorKey });
-    return (
-      con ||
-      (await this.setControl({
+
+    // If the control record does not already exist, create it.
+    if (!con) {
+      return await this.setControl({
         locked: false,
         version: 0,
-      }))
-    );
+      });
+    }
+
+    return con;
   }
 
   /** Set the control record. */
   private async setControl(
-    control: MigrationControl
-  ): Promise<MigrationControl | null> {
+    control: Omit<MigrationControl, 'lockedAt'>
+  ): Promise<MigrationControl> {
     // Be quite strict
-    assert(control && typeof control === 'object');
+    assert(typeof control === 'object');
     assert(typeof control.version === 'number');
     assert(typeof control.locked === 'boolean');
 
-    const updateResult = await this.collection.updateOne(
-      {
-        _id: this.migratorKey,
-      },
+    const collection = await this.getCollection();
+    const updateResult = await collection.updateOne(
+      { _id: this.migratorKey },
       {
         $set: {
           locked: control.locked,
           version: control.version,
         },
       },
-      {
-        upsert: true,
-      }
+      { upsert: true }
     );
 
-    if (updateResult && updateResult.acknowledged) {
+    if (updateResult.acknowledged) {
       return control;
     } else {
-      return null;
+      throw new Error('Failed to set control record');
     }
   }
 

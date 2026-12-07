@@ -13,4 +13,9 @@ const defaultMigration: Migration = Object.freeze({
   version: 0,
 });
 
-export { defaultMigration, noop };
+const basicLogger = (level: string, ...args: unknown[]) => {
+  // eslint-disable-next-line no-console
+  console.log(level, ...args);
+};
+
+export { basicLogger, defaultMigration, noop };

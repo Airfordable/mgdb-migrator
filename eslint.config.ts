@@ -17,8 +17,8 @@ export default [
   },
 
   eslint.configs.recommended,
-  ...tseslint.configs.recommended,
-  ...tseslint.configs.stylistic,
+  ...tseslint.configs.strictTypeChecked,
+  ...tseslint.configs.stylisticTypeChecked,
   eslintPluginPrettierRecommended,
   eslintImport.flatConfigs.recommended,
 
@@ -27,11 +27,23 @@ export default [
       globals: {
         ...globals.node,
       },
+      // Enable tseslint's typed linting
+      parserOptions: {
+        projectService: true,
+      },
     },
   },
 
   {
     rules: {
+      '@typescript-eslint/dot-notation': [
+        'error',
+        {
+          allowIndexSignaturePropertyAccess: true,
+          allowPrivateClassPropertyAccess: true,
+          allowProtectedClassPropertyAccess: true,
+        },
+      ],
       '@typescript-eslint/explicit-function-return-type': 'off',
       '@typescript-eslint/no-unused-vars': [
         'error',
@@ -40,6 +52,13 @@ export default [
           argsIgnorePattern: '^_',
           ignoreRestSiblings: false,
           vars: 'all',
+        },
+      ],
+      '@typescript-eslint/restrict-template-expressions': [
+        'error',
+        {
+          allowNullish: true,
+          allowNumber: true,
         },
       ],
       // TODO: This rule is disabled because it is not working properly. Maybe

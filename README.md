@@ -49,7 +49,6 @@ var migrator = new Migrator({
     // },
   },
 });
-await migrator.config(); // Returns a promise
 ```
 
 To write a simple migration, somewhere in the server section of your project define:
@@ -144,7 +143,7 @@ migrator.migrateTo(0);
 Sometimes (usually when somethings gone awry), you may need to re-run a migration. You can do this with the rerun subcommand, like:
 
 ```javascript
-migrator.migrateTo('3,rerun');
+migrator.migrateTo(3, { rerun: true });
 ```
 
 To see what version the database is at, call:
@@ -168,10 +167,10 @@ migrator.getNumberOfMigrations();
 
 ### Configuration
 
-You can configure Migrator with the `config` method. Defaults are:
+The default configuration options are:
 
 ```javascript
-migrator.config({
+new Migrator({
   // Log job run details to console
   log: true,
   // Use a custom logger function (level, ...args) => void
@@ -180,7 +179,7 @@ migrator.config({
   logIfLatest: true,
   // migrations collection name to use in the database
   collectionName: "migrations"
-      // mongdb connection properties object or mongo Db instance
+  // mongdb connection properties object or mongo Db instance
   db: {
     // mongdb connection url
     connectionUrl: "your connection string",
@@ -196,7 +195,7 @@ migrator.config({
 
 Migrations uses console by default for logging if not provided. If you want to use your
 own logger (for sending to other consumers or similar) you can do so by
-configuring the `logger` option when calling `migrator.config` .
+configuring the `logger` option when creating a `Migrator`.
 
 Migrations expects a function as `logger`, and will pass an argument with properties level, message,
 to it for
@@ -208,7 +207,7 @@ var MyLogger = function(opts) {
   console.log('Message', opts.message);
 }
 
-Migrator.config({
+new Migrator({
   ...
   logger: MyLogger
   ...

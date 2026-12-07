@@ -6,19 +6,21 @@ import {
   expect,
   test,
   vitest,
+  type MockedFunction,
 } from 'vitest';
 
-import { Migrator } from '../index.js';
-import { defaultMigration } from '../utils.js';
+import { Migrator } from '../migrator.js';
+import type { Migration } from '../types.js';
+import { defaultMigration, noop } from '../utils.js';
 
 const dbURL =
-  process.env.DBURL || 'mongodb://localhost:27017/mgdb-migrator-test-db';
+  process.env['DBURL'] ?? 'mongodb://localhost:27017/mgdb-migrator-test-db';
 const mockLogger = vitest.fn();
 
 describe('Migration', () => {
   let migrator: Migrator;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     migrator = new Migrator({
       collectionName: '_migration',
       db: { connectionUrl: dbURL },
@@ -33,12 +35,8 @@ describe('Migration', () => {
       /* eslint-disable sort-keys */
       version: 1,
       name: 'Version 1',
-      up: async (_db) => {
-        return;
-      },
-      down: async (_db) => {
-        return;
-      },
+      up: noop,
+      down: noop,
       /* eslint-enable sort-keys */
     });
 
@@ -46,19 +44,16 @@ describe('Migration', () => {
       /* eslint-disable sort-keys */
       version: 2,
       name: 'Version 2',
-      up: async (_db) => {
-        return;
-      },
-      down: async (_db) => {
-        return;
-      },
+      up: noop,
+      down: noop,
       /* eslint-enable sort-keys */
     });
   });
 
   afterEach(async () => {
     migrator['migrations'] = [defaultMigration];
-    await migrator['collection'].deleteMany({});
+    const collection = await migrator['getCollection']();
+    await collection.deleteMany({});
   });
 
   describe('#migrateTo', () => {
@@ -87,7 +82,7 @@ describe('Migration', () => {
     });
 
     test('from 2 to 1, should migrate to v1', async () => {
-      await migrator.migrateTo('2');
+      await migrator.migrateTo(2);
       let currentVersion = await migrator.getVersion();
       expect(currentVersion).toBe(2);
 
@@ -97,7 +92,7 @@ describe('Migration', () => {
     });
 
     test('from 2 to 0, should migrate to v0', async () => {
-      await migrator.migrateTo('2');
+      await migrator.migrateTo(2);
       let currentVersion = await migrator.getVersion();
       expect(currentVersion).toBe(2);
 
@@ -110,7 +105,7 @@ describe('Migration', () => {
       let currentVersion = await migrator.getVersion();
       expect(currentVersion).toBe(0);
 
-      await migrator.migrateTo('0,rerun');
+      await migrator.migrateTo(0, { rerun: true });
       currentVersion = await migrator.getVersion();
       expect(currentVersion).toBe(0);
     });
@@ -121,12 +116,8 @@ describe('Migration', () => {
           /* eslint-disable sort-keys */
           version: 3,
           name: 'Version 3.',
-          up: async (_db) => {
-            return;
-          },
-          down: async (_db) => {
-            return;
-          },
+          up: noop,
+          down: noop,
           /* eslint-enable sort-keys */
         });
 
@@ -134,12 +125,8 @@ describe('Migration', () => {
           /* eslint-disable sort-keys */
           version: 4,
           name: 'Version 4',
-          up: async (_db) => {
-            return;
-          },
-          down: async (_db) => {
-            return;
-          },
+          up: noop,
+          down: noop,
           /* eslint-enable sort-keys */
         });
       });
@@ -167,12 +154,8 @@ describe('Migration', () => {
           /* eslint-disable sort-keys */
           version: 3,
           name: 'Version 3.',
-          up: async (_db) => {
-            return;
-          },
-          down: async (_db) => {
-            return;
-          },
+          up: noop,
+          down: noop,
           /* eslint-enable sort-keys */
         });
 
@@ -180,10 +163,8 @@ describe('Migration', () => {
           /* eslint-disable sort-keys */
           version: 4,
           name: 'Version 4.',
-          up: async (_db) => {
-            return;
-          },
-          down: async (_db) => {
+          up: noop,
+          down: (_db) => {
             throw new Error('Something went wrong');
           },
           /* eslint-enable sort-keys */
@@ -193,12 +174,10 @@ describe('Migration', () => {
           /* eslint-disable sort-keys */
           version: 5,
           name: 'Version 5.',
-          up: async (_db) => {
+          up: (_db) => {
             throw new Error('Something went wrong');
           },
-          down: async (_db) => {
-            return;
-          },
+          down: noop,
           /* eslint-enable sort-keys */
         });
       });
@@ -232,8 +211,8 @@ describe('Migration', () => {
     });
 
     describe('Executes migrations with right callback params', () => {
-      let mockedUpFunc;
-      let mockedDownFunc;
+      let mockedUpFunc: MockedFunction<Migration['up']>;
+      let mockedDownFunc: MockedFunction<Migration['down']>;
       beforeEach(() => {
         mockedUpFunc = vitest.fn();
         mockedDownFunc = vitest.fn();
@@ -255,9 +234,10 @@ describe('Migration', () => {
         // eslint-disable-next-line no-debugger
         debugger;
         expect(currentVersion).toBe(3);
-        expect(mockedUpFunc.mock.calls.length).toEqual(1);
-        expect(mockedUpFunc.mock.calls[0].length).toEqual(2);
-        expect(mockedUpFunc.mock.calls[0][1]).toStrictEqual(mockLogger);
+        expect(mockedUpFunc).toHaveBeenCalledExactlyOnceWith(
+          expect.anything(),
+          mockLogger
+        );
       });
 
       test('down() on v3 is executed with the right params', async () => {
@@ -267,9 +247,10 @@ describe('Migration', () => {
         await migrator.migrateTo(2);
         currentVersion = await migrator.getVersion();
         expect(currentVersion).toBe(2);
-        expect(mockedDownFunc.mock.calls.length).toEqual(1);
-        expect(mockedDownFunc.mock.calls[0].length).toEqual(2);
-        expect(mockedDownFunc.mock.calls[0][1]).toStrictEqual(mockLogger);
+        expect(mockedDownFunc).toHaveBeenCalledExactlyOnceWith(
+          expect.anything(),
+          mockLogger
+        );
       });
     });
   });

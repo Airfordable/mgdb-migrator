@@ -9,7 +9,15 @@
     "baseUrl": ".",
     "esModuleInterop": true,
     "sourceMap": true,
-    "removeComments": true
+    "removeComments": true,
+
+    // Strict type-checking options
+    "strict": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noPropertyAccessFromIndexSignature": true
   },
   "include": ["**/*.ts"]
 }
