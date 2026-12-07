@@ -35,7 +35,7 @@ export class Migrator {
     up: (_db: Db) => Promise.resolve(),
     version: 0,
   };
-  private list: Migration[];
+  private migrations: Migration[];
   private collection: Collection<MigrationControl>;
   private db: Db;
   private options: MigratorOptions;
@@ -47,7 +47,7 @@ export class Migrator {
    */
   constructor(opts?: MigratorOptions) {
     // Since we'll be at version 0 by default, we should have a migration set for it.
-    this.list = [this.defaultMigration];
+    this.migrations = [this.defaultMigration];
     this.options =
       opts ? opts : (
         {
@@ -133,8 +133,8 @@ export class Migrator {
     // Freeze the migration object to make it hereafter immutable
     Object.freeze(migration);
 
-    this.list.push(migration);
-    this.list.sort((a, b) => a.version - b.version);
+    this.migrations.push(migration);
+    this.migrations.sort((a, b) => a.version - b.version);
   }
 
   /**
@@ -151,7 +151,11 @@ export class Migrator {
       );
     }
 
-    if (command == undefined || command === '' || this.list.length === 0) {
+    if (
+      command == undefined ||
+      command === '' ||
+      this.migrations.length === 0
+    ) {
       throw new Error('Cannot migrate using invalid command: ' + command);
     }
 
@@ -166,7 +170,7 @@ export class Migrator {
 
     try {
       if (version === 'latest') {
-        await this.execute(this.list.at(-1).version);
+        await this.execute(this.migrations.at(-1).version);
       } else {
         await this.execute(
           parseInt(version as string, null),
@@ -190,7 +194,7 @@ export class Migrator {
    */
   public getNumberOfMigrations(): number {
     // Exclude default/base migration v0 since its not a configured migration
-    return this.list.length - 1;
+    return this.migrations.length - 1;
   }
 
   /**
@@ -223,7 +227,7 @@ export class Migrator {
    * @memberof Migration
    */
   public async reset(): Promise<void> {
-    this.list = [this.defaultMigration];
+    this.migrations = [this.defaultMigration];
     await this.collection.deleteMany({});
   }
 
@@ -282,7 +286,7 @@ export class Migrator {
 
     // Run the actual migration
     const migrate = async (direction, idx) => {
-      const migration = self.list[idx];
+      const migration = self.migrations[idx];
 
       if (typeof migration[direction] !== 'function') {
         unlock();
@@ -338,20 +342,20 @@ export class Migrator {
     this.options.logger(
       'info',
       'Migrating from version ' +
-        this.list[startIdx].version +
+        this.migrations[startIdx].version +
         ' -> ' +
-        this.list[endIdx].version
+        this.migrations[endIdx].version
     );
 
     if (currentVersion < version) {
       for (let i = startIdx; i < endIdx; i++) {
         try {
           await migrate('up', i + 1);
-          currentVersion = self.list[i + 1].version;
+          currentVersion = self.migrations[i + 1].version;
           await updateVersion();
         } catch (e) {
-          const prevVersion = self.list[i].version;
-          const destVersion = self.list[i + 1].version;
+          const prevVersion = self.migrations[i].version;
+          const destVersion = self.migrations[i + 1].version;
           this.options.logger(
             'error',
             `Encountered an error while migrating from ${prevVersion} to ${destVersion}`
@@ -363,11 +367,11 @@ export class Migrator {
       for (let i = startIdx; i > endIdx; i--) {
         try {
           await migrate('down', i);
-          currentVersion = self.list[i - 1].version;
+          currentVersion = self.migrations[i - 1].version;
           await updateVersion();
         } catch (e) {
-          const prevVersion = self.list[i].version;
-          const destVersion = self.list[i - 1].version;
+          const prevVersion = self.migrations[i].version;
+          const destVersion = self.migrations[i - 1].version;
           this.options.logger(
             'error',
             `Encountered an error while migrating from ${prevVersion} to ${destVersion}`
@@ -439,7 +443,7 @@ export class Migrator {
   }
 
   /**
-   * Returns the migration index in _list or throws if not found
+   * Returns the migration index in migrations or throws if not found
    *
    * @private
    * @param {any} version
@@ -447,8 +451,8 @@ export class Migrator {
    * @memberof Migration
    */
   private findIndexByVersion(version): number {
-    for (let i = 0; i < this.list.length; i++) {
-      if (this.list[i].version === version) {
+    for (let i = 0; i < this.migrations.length; i++) {
+      if (this.migrations[i].version === version) {
         return i;
       }
     }
