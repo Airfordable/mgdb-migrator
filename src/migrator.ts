@@ -232,7 +232,7 @@ export class Migrator {
 
     if (currentVersion === version) {
       if (this.logIfLatest) {
-        this.logger('info', 'Not migrating, already at version ' + version);
+        this.logger('info', `Not migrating, already at version ${version}`);
       }
       await unlock();
       return;
