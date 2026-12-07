@@ -30,64 +30,33 @@ import { defaultMigration } from './utils.js';
 
 export class Migrator {
   private migratorKey = 'control' as unknown as ObjectId;
-  private migrations: Migration[];
-  private collection: Collection<MigrationControl>;
-  private db: Db;
-  private options: MigratorOptions;
+  private migrations: Migration[] = [defaultMigration];
 
-  constructor(opts?: MigratorOptions) {
-    // Since we'll be at version 0 by default, we should have a migration set for it.
-    this.migrations = [defaultMigration];
-    this.options =
-      opts ? opts : (
-        {
-          // Migrations collection name
-          collectionName: 'migrations',
-          // Mongdb url or mongo Db instance
-          db: null,
-          // False disables logging
-          log: true,
-          // Enable/disable info log "already at latest."
-          logIfLatest: true,
-          // Null or a function
-          logger: null,
-        }
-      );
-  }
+  private dbOrProperties: Db | DbProperties;
+  private logger: Logger;
+  private logIfLatest: boolean;
+  private collectionName: string;
 
-  public async config(opts?: MigratorOptions): Promise<void> {
-    this.options = Object.assign({}, this.options, opts);
+  private _db: Db | undefined;
+  private _collection: Collection<MigrationControl> | undefined;
 
-    if (!this.options.logger && this.options.log) {
-      this.options.logger = (level: string, ...args) =>
-        // eslint-disable-next-line no-console
-        console.log(level, ...args);
-    }
-
-    if (this.options.log === false) {
-      this.options.logger = (_level: string, ..._args) => {
-        //No-op
-        return;
-      };
-    }
-
-    let db: DbProperties | Db = this.options.db || this.db;
-    if (!db) {
+  constructor(opts: MigratorOptions) {
+    // The opts argument is required in types, but might be called by
+    // non-type-safe code, so we want to double-check just to be sure.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    if (!opts?.db) {
       throw new ReferenceError('db option must be defined');
     }
+    this.dbOrProperties = opts.db;
 
-    // Check if connectionUrl exists. If it does, assume its IDbProperties object
-    if ((db as DbProperties).connectionUrl) {
-      const dbProps = db as DbProperties;
-      const options = { ...dbProps.options };
-      const client = await MongoClient.connect(dbProps.connectionUrl, options);
-      // XXX: This never gets disconnected.
-      db = client.db(dbProps.name);
+    this.logIfLatest = opts.logIfLatest ?? true;
+    this.collectionName = opts.collectionName ?? 'migrations';
+
+    if (opts.log === false) {
+      this.logger = noop;
+    } else {
+      this.logger = opts.logger ?? basicLogger;
     }
-    this.collection = (db as Db).collection<MigrationControl>(
-      this.options.collectionName
-    );
-    this.db = db as Db;
   }
 
   /** Add a new migration. */
@@ -146,7 +115,7 @@ export class Migrator {
     try {
       await this.execute(targetVersion, !!options?.rerun);
     } catch (e) {
-      this.options.logger(
+      this.logger(
         'info',
         `Encountered an error while migrating. Migration failed.`
       );
@@ -168,7 +137,8 @@ export class Migrator {
 
   /** Unlock control. */
   public async unlock(): Promise<void> {
-    await this.collection.updateOne(
+    const collection = await this.getCollection();
+    await collection.updateOne(
       { _id: this.migratorKey },
       { $set: { locked: false } }
     );
@@ -183,12 +153,13 @@ export class Migrator {
 
     // Returns true if lock was acquired.
     const lock = async () => {
+      const collection = await self.getCollection();
       /*
        * This is an atomic op. The op ensures only one caller at a time will match the control
        * object and thus be able to update it.  All other simultaneous callers will not match the
        * object and thus will have null return values in the result of the operation.
        */
-      const updateResult = await self.collection.findOneAndUpdate(
+      const updateResult = await collection.findOneAndUpdate(
         {
           _id: this.migratorKey,
           locked: false,
@@ -234,7 +205,7 @@ export class Migrator {
         return migration.name ? ' (' + migration.name + ')' : '';
       }
 
-      this.options.logger(
+      this.logger(
         'info',
         'Running ' +
           direction +
@@ -243,28 +214,26 @@ export class Migrator {
           maybeName()
       );
 
-      await migration[direction](self.db, this.options.logger);
+      const db = await self.getDb();
+      await migration[direction](db, this.logger);
     };
 
     if ((await lock()) === false) {
-      this.options.logger('info', 'Not migrating, control is locked.');
+      this.logger('info', 'Not migrating, control is locked.');
       return;
     }
 
     if (rerun) {
-      this.options.logger('info', 'Rerunning version ' + version);
+      this.logger('info', `Rerunning version ${version}`);
       migrate('up', version);
-      this.options.logger('info', 'Finished migrating.');
+      this.logger('info', 'Finished migrating.');
       await unlock();
       return;
     }
 
     if (currentVersion === version) {
-      if (this.options.logIfLatest) {
-        this.options.logger(
-          'info',
-          'Not migrating, already at version ' + version
-        );
+      if (this.logIfLatest) {
+        this.logger('info', 'Not migrating, already at version ' + version);
       }
       await unlock();
       return;
@@ -274,7 +243,7 @@ export class Migrator {
     const endIdx = this.findIndexOfVersion(version);
 
     // Log.info('startIdx:' + startIdx + ' endIdx:' + endIdx);
-    this.options.logger(
+    this.logger(
       'info',
       'Migrating from version ' +
         this.migrations[startIdx].version +
@@ -291,7 +260,7 @@ export class Migrator {
         } catch (e) {
           const prevVersion = self.migrations[i].version;
           const destVersion = self.migrations[i + 1].version;
-          this.options.logger(
+          this.logger(
             'error',
             `Encountered an error while migrating from ${prevVersion} to ${destVersion}`
           );
@@ -307,7 +276,7 @@ export class Migrator {
         } catch (e) {
           const prevVersion = self.migrations[i].version;
           const destVersion = self.migrations[i - 1].version;
-          this.options.logger(
+          this.logger(
             'error',
             `Encountered an error while migrating from ${prevVersion} to ${destVersion}`
           );
@@ -317,12 +286,13 @@ export class Migrator {
     }
 
     await unlock();
-    this.options.logger('info', 'Finished migrating.');
+    this.logger('info', 'Finished migrating.');
   }
 
   /** Gets the current control record, creating it if it doesn't exist. */
   private async getControl(): Promise<MigrationControl> {
-    const con = await this.collection.findOne({ _id: this.migratorKey });
+    const collection = await this.getCollection();
+    const con = await collection.findOne({ _id: this.migratorKey });
     return (
       con ||
       (await this.setControl({
@@ -377,5 +347,33 @@ export class Migrator {
     }
 
     return result;
+  }
+
+  private async getDb(): Promise<Db> {
+    if (!this._db) {
+      const dbOrProperties = this.dbOrProperties;
+
+      if ('connectionUrl' in dbOrProperties) {
+        const client = await MongoClient.connect(
+          dbOrProperties.connectionUrl,
+          dbOrProperties.options
+        );
+        // FIXME(#113): This never gets disconnected.
+        this._db = client.db(dbOrProperties.name);
+      } else {
+        this._db = dbOrProperties;
+      }
+    }
+
+    return this._db;
+  }
+
+  private async getCollection(): Promise<Collection<MigrationControl>> {
+    if (!this._collection) {
+      const db = await this.getDb();
+      this._collection = db.collection<MigrationControl>(this.collectionName);
+    }
+
+    return this._collection;
   }
 }
