@@ -2,6 +2,7 @@
   "name": "mgdb-migrator",
   "version": "7.0.0",
   "description": "Mongodb schema and data migration lib",
+  "type": "module",
   "main": "dist/src/index.js",
   "typings": "dist/src/index.d.ts",
   "scripts": {
@@ -15,15 +16,13 @@
     "eslint": "eslint .",
     "eslint:fix": "eslint . --fix",
     "prepare": "husky",
-    "prestart": "npm run lint && npm run build:watch & sleep 12s",
     "prettier": "prettier ./**/*.{js,json,html,md,yml,ts}",
     "prettier:check": "npm run prettier -- --check",
     "prettier:write": "npm run prettier -- --write",
-    "start": "npm run test",
-    "test:debug:watch": "node --inspect=0.0.0.0:5857 node_modules/.bin/jest dist/* --coverage --useStderr",
-    "test:debug": "node --inspect=0.0.0.0:5857 node_modules/.bin/jest dist/* --coverage --useStderr --forceExit",
-    "test:watch": "jest dist/* --watchAll --useStderr --coverage",
-    "test": "jest dist/* --coverage --useStderr --forceExit"
+    "test:debug": "vitest run --inspect-brk=0.0.0.0:9229",
+    "test:ui": "vitest --ui",
+    "test:watch": "vitest watch",
+    "test": "vitest run"
   },
   "author": {
     "name": "Airfordable",
@@ -52,29 +51,25 @@
   "devDependencies": {
     "@commitlint/cli": "21.2.2",
     "@commitlint/config-conventional": "21.2.2",
-    "@types/jest": "30.0.0",
     "@types/lodash": "4.17.25",
     "@types/node": "24.13.3",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/ui": "5.1.2",
     "eslint": "9.39.5",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-prettier": "5.5.6",
     "husky": "9.1.7",
-    "jest": "30.4.2",
     "lint-staged": "17.3.0",
     "mongodb": "7.5.0",
     "prettier": "3.8.4",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.67.0"
+    "typescript-eslint": "8.67.0",
+    "vitest": "5.1.2"
   },
   "dependencies": {},
   "peerDependencies": {
     "mongodb": "^5 || ^6 || ^7"
-  },
-  "jest": {
-    "testEnvironment": "node",
-    "testRegex": "(/__tests__/.*|(\\.|/)(unit|int))\\.js$",
-    "verbose": true
   },
   "prettier": {
     "endOfLine": "lf",

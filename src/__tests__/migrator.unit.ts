@@ -1,3 +1,5 @@
+import { describe, expect, it } from 'vitest';
+
 import { Migrator } from '../index.js';
 
 describe('Migrator', () => {
@@ -13,26 +15,26 @@ describe('Migrator', () => {
       await expect(promise).rejects.not.toThrow('updateOne');
     });
 
-    it('should throw if control.version is not a number', () => {
+    it('should throw if control.version is not a number', async () => {
       const migrator = new Migrator();
 
       const promise = migrator['setControl'](
         // @ts-expect-error -- intentionally passing the wrong type
         { version: '1' }
       );
-      expect(promise).rejects.toThrow();
-      expect(promise).rejects.not.toThrow('updateOne');
+      await expect(promise).rejects.toThrow();
+      await expect(promise).rejects.not.toThrow('updateOne');
     });
 
-    it('should throw if control.locked is not a boolean', () => {
+    it('should throw if control.locked is not a boolean', async () => {
       const migrator = new Migrator();
 
       const promise = migrator['setControl'](
         // @ts-expect-error -- intentionally passing the wrong type
         { locked: 'true' }
       );
-      expect(promise).rejects.toThrow();
-      expect(promise).rejects.not.toThrow('updateOne');
+      await expect(promise).rejects.toThrow();
+      await expect(promise).rejects.not.toThrow('updateOne');
     });
   });
 });

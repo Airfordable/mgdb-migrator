@@ -4,7 +4,7 @@ import {
   Migration,
   Migrator,
   SyslogLevels,
-} from './migrator';
+} from './migrator.js';
 
 const migrator = new Migrator();
 
