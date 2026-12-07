@@ -319,8 +319,8 @@ export class Migrator {
       return;
     }
 
-    const startIdx = this.findIndexByVersion(currentVersion);
-    const endIdx = this.findIndexByVersion(version);
+    const startIdx = this.findIndexOfVersion(currentVersion);
+    const endIdx = this.findIndexOfVersion(version);
 
     // Log.info('startIdx:' + startIdx + ' endIdx:' + endIdx);
     this.options.logger(
@@ -427,20 +427,18 @@ export class Migrator {
   }
 
   /**
-   * Returns the migration index in migrations or throws if not found
-   *
-   * @private
-   * @param {any} version
-   * @returns {number}
-   * @memberof Migration
+   * Finds the index of the migration with the given version, or throws if that
+   * version could not be located.
    */
-  private findIndexByVersion(version): number {
-    for (let i = 0; i < this.migrations.length; i++) {
-      if (this.migrations[i].version === version) {
-        return i;
-      }
+  private findIndexOfVersion(version: number): number {
+    const result = this.migrations.findIndex(
+      (migration) => migration.version === version
+    );
+
+    if (result === -1) {
+      throw new Error(`Can't find migration version ${version}`);
     }
 
-    throw new Error("Can't find migration version " + version);
+    return result;
   }
 }
