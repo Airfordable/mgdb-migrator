@@ -9,6 +9,7 @@ import {
 } from 'vitest';
 
 import { Migrator } from '../index.js';
+import { defaultMigration } from '../utils.js';
 
 const dbURL =
   process.env.DBURL || 'mongodb://localhost:27017/mgdb-migrator-test-db';
@@ -56,7 +57,8 @@ describe('Migration', () => {
   });
 
   afterEach(async () => {
-    await migrator.reset();
+    migrator['migrations'] = [defaultMigration];
+    await migrator['collection'].deleteMany({});
   });
 
   describe('#migrateTo', () => {

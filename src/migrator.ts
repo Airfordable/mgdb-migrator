@@ -216,17 +216,6 @@ export class Migrator {
   }
 
   /**
-   * Reset migration configuration. This is intended for dev and test mode only. Use wisely
-   *
-   * @returns {Promise<void>}
-   * @memberof Migration
-   */
-  public async reset(): Promise<void> {
-    this.migrations = [defaultMigration];
-    await this.collection.deleteMany({});
-  }
-
-  /**
    * Migrate to the specific version passed in
    *
    * @private
