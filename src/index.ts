@@ -6,6 +6,4 @@ import {
   SyslogLevels,
 } from './migrator.js';
 
-const migrator = new Migrator();
-
-export { Logger, migrator, Migrator, Migration, MigratorOptions, SyslogLevels };
+export { Logger, Migrator, Migration, MigratorOptions, SyslogLevels };

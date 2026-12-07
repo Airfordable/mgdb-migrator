@@ -25,7 +25,6 @@ describe('Migration', () => {
       logIfLatest: true,
       logger: mockLogger,
     });
-    await migrator.config();
   });
 
   beforeEach(() => {

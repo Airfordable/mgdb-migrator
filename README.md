@@ -22,37 +22,6 @@ $ yarn add mgdb-migrator
 
 ### Basics
 
-Import and use the migrator instance - migrator. User the migrator to configure and setup your migration
-
-```javascript
-import { migrator } from 'mgdb-migrator';
-
-migrator.config({
-  // false disables logging
-  log: true,
-  // null or a function
-  logger: (level, ...args) => console.log(level, ...args),
-  // enable/disable info log "already at latest."
-  logIfLatest: true,
-  // migrations collection name. Defaults to 'migrations'
-  collectionName: 'migrations',
-  // mongdb connection properties object or mongo Db instance
-  db: {
-    // mongdb connection url
-    connectionUrl: 'your connection string',
-    // optional database name, in case using it in connection string is not an option
-    name: 'your database name',
-    // optional mongdb Client options
-    // see https://mongodb.github.io/node-mongodb-native/4.1/interfaces/MongoClientOptions.html
-    // options {
-    //  ...
-    // },
-  },
-}); // Returns a promise
-```
-
-Or ...
-
 Define a new instance of migrator and configure it as you see fit
 
 ```javascript
