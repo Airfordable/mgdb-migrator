@@ -1,5 +1,16 @@
 # Changelog
 
+## [8.0.0](https://github.com/Airfordable/mgdb-migrator/compare/v7.0.0...v8.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* This package is now ESM-only.
+
+### Features
+
+* switch to ESM ([0d7641b](https://github.com/Airfordable/mgdb-migrator/commit/0d7641b33333a88bdc2c73dbb40594add82241a8))
+
 ## [7.0.0](https://github.com/Airfordable/mgdb-migrator/compare/v6.0.0...v7.0.0) (2025-11-18)
 
 

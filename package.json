@@ -1,6 +1,6 @@
 {
   "name": "mgdb-migrator",
-  "version": "7.0.0",
+  "version": "8.0.0",
   "description": "Mongodb schema and data migration lib",
   "type": "module",
   "main": "dist/src/index.js",
